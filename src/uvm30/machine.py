@@ -3,11 +3,17 @@
 from uvm30.codec import decode_instruction
 from uvm30.errors import UvmError
 from uvm30.isa import (
-    INSTRUCTION_BYTES, LOAD, LOADI, REGISTER_BITS, STORE, Instruction,
+    BSWAP, INSTRUCTION_BYTES, LOAD, LOADI, REGISTER_BITS, STORE, Instruction,
 )
-from uvm30.memory import DataMemory
+from uvm30.memory import WORD_BYTES, DataMemory
 
 REGISTER_COUNT = 1 << REGISTER_BITS
+
+
+def swap_bytes(value: int) -> int:
+    """Reverse all four bytes of a 32-bit unsigned data word."""
+    encoded = value.to_bytes(WORD_BYTES, "big")
+    return int.from_bytes(encoded, "little")
 
 
 class Machine:
@@ -19,7 +25,7 @@ class Machine:
         self.memory = DataMemory()
 
     def execute(self, instruction: Instruction) -> None:
-        """Execute one decoded constant, load, or store operation."""
+        """Execute one decoded operation over registers or data memory."""
         opcode = instruction.layout.opcode
         if opcode == LOADI:
             destination, value = instruction.operands
@@ -31,6 +37,10 @@ class Machine:
             source, offset, base = instruction.operands
             address = self.registers[base] + offset
             self.memory.write(address, self.registers[source])
+        elif opcode == BSWAP:
+            base, destination, offset = instruction.operands
+            address = self.registers[base] + offset
+            self.registers[destination] = swap_bytes(self.memory.read(address))
         else:
             mnemonic = instruction.layout.mnemonic
             raise UvmError(f"unsupported operation {mnemonic}")
