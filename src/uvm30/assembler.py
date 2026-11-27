@@ -1,8 +1,11 @@
 """Parse assembly text into instructions in machine field order."""
 
 import re
+from pathlib import Path
 
+from uvm30.codec import encode_program
 from uvm30.errors import UvmError
+from uvm30.files import ensure_distinct, output_file
 from uvm30.isa import BY_NAME, Instruction
 
 DECIMAL = r"[0-9]+"
@@ -91,3 +94,16 @@ def parse_program(source: str) -> list[Instruction]:
         except UvmError as error:
             raise UvmError(f"line {number}: {error}") from error
     return result
+
+
+def assemble_file(source: Path, destination: Path):
+    """Assemble a UTF-8 source and write the binary only on success."""
+    ensure_distinct(source, destination)
+    try:
+        program = parse_program(source.read_text(encoding="utf-8-sig"))
+    except UvmError as error:
+        raise UvmError(f"{source}: {error}") from error
+    payload = encode_program(program)
+    with output_file(destination, "wb") as stream:
+        stream.write(payload)
+    return program, payload
