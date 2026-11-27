@@ -6,6 +6,7 @@ from pathlib import Path
 
 from uvm30.assembler import assemble_file, parse_number
 from uvm30.codec import format_bytes
+from uvm30.demo import run_vectors
 from uvm30.errors import UvmError
 from uvm30.interpreter import interpret_file
 from uvm30.isa import INSTRUCTION_BYTES
@@ -37,6 +38,10 @@ def make_parser() -> argparse.ArgumentParser:
     execution.add_argument("start", type=address, help="first address")
     execution.add_argument("end", type=address, help="last address, inclusive")
     execution.set_defaults(handler=run_interpreter)
+    demonstration = commands.add_parser("demo", help="run three vector demos")
+    demonstration.add_argument("--output-dir", type=Path, default=Path("build"),
+                               help="where to put the binaries and CSV dumps")
+    demonstration.set_defaults(handler=run_demo)
     return parser
 
 
@@ -56,6 +61,11 @@ def run_interpreter(args: argparse.Namespace) -> None:
     """Execute the binary and report the saved CSV path."""
     count = interpret_file(args.binary, args.dump, args.start, args.end)
     print(f"Executed {count} instructions. CSV dump: {args.dump}")
+
+
+def run_demo(args: argparse.Namespace) -> None:
+    """Run the vector demonstrations in the specified output directory."""
+    run_vectors(args.output_dir)
 
 
 def main(argv: list[str] | None = None) -> int:

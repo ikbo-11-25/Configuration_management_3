@@ -9,3 +9,4 @@ __pycache__/
 *.bin
 *.zip
 *.pdf
+.uvm30-*
